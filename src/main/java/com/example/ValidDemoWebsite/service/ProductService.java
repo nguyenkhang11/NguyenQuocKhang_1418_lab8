@@ -1,8 +1,13 @@
 package com.example.ValidDemoWebsite.service;
 
+import com.example.ValidDemoWebsite.model.Category;
 import com.example.ValidDemoWebsite.model.Product;
 import com.example.ValidDemoWebsite.repository.ProductRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -61,5 +66,32 @@ public class ProductService {
             }
         }
     }
+
+    public Page<Product> getAllWithPagination(String keyword, Integer categoryId, String sort, int page, int size) {
+        Sort sortOrder = Sort.unsorted();
+        if ("price_asc".equals(sort)) {
+            sortOrder = Sort.by("price").ascending();
+        } else if ("price_desc".equals(sort)) {
+            sortOrder = Sort.by("price").descending();
+        }
+        Pageable pageable = PageRequest.of(page, size, sortOrder);
+
+        if (keyword != null && !keyword.isEmpty()) {
+            if (categoryId != null && categoryId > 0) {
+                Category category = new Category();
+                category.setId(categoryId);
+                return productRepository.findByNameContainingIgnoreCaseAndCategory(keyword, category, pageable);
+            } else {
+                return productRepository.findByNameContainingIgnoreCase(keyword, pageable);
+            }
+        } else if (categoryId != null && categoryId > 0) {
+            Category category = new Category();
+            category.setId(categoryId);
+            return productRepository.findByCategory(category, pageable);
+        } else {
+            return productRepository.findAll(pageable);
+        }
+    }
+
 }
 

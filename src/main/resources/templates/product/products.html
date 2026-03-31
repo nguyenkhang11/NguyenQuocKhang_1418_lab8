@@ -19,6 +19,32 @@
         </div>
     </div>
 
+    <!-- Search and Filter Form -->
+    <form th:action="@{/products}" method="get" class="mb-3">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <input type="text" name="keyword" th:value="${keyword}" class="form-control" placeholder="Search by name">
+            </div>
+            <div class="col-md-3">
+                <select name="categoryId" class="form-select">
+                    <option value="">All Categories</option>
+                    <option th:each="cat : ${categories}" th:value="${cat.id}" th:text="${cat.name}" th:selected="${categoryId == cat.id}"></option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="sort" class="form-select">
+                    <option value="">Default</option>
+                    <option value="price_asc" th:selected="${sort == 'price_asc'}">Price Low to High</option>
+                    <option value="price_desc" th:selected="${sort == 'price_desc'}">Price High to Low</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary">Search</button>
+                <a th:href="@{/cart}" class="btn btn-success ms-2">View Cart</a>
+            </div>
+        </div>
+    </form>
+
     <table class="table table-striped">
         <thead>
             <tr>
@@ -27,6 +53,7 @@
                 <th scope="col">Price</th>
                 <th scope="col">Image</th>
                 <th scope="col">Category Name</th>
+                <th scope="col">Add to Cart</th>
                 <th scope="col"></th>
             </tr>
         </thead>
@@ -40,6 +67,13 @@
                 </td>
                 <td th:text="${product.category?.name ?: ''}"></td>
                 <td>
+                    <form th:action="@{/products/add-to-cart}" method="post" class="d-inline">
+                        <input type="hidden" name="productId" th:value="${product.id}">
+                        <input type="number" name="quantity" value="1" min="1" class="form-control d-inline" style="width: 60px;">
+                        <button type="submit" class="btn btn-success btn-sm">Add</button>
+                    </form>
+                </td>
+                <td>
                     <div sec:authorize="hasRole('ADMIN')" class="d-flex gap-1">
                         <a th:href="@{/products/edit/{id}(id=${product.id})}"
                            custom:linkMethod="post" class="btn btn-secondary">Edit</a>
@@ -50,6 +84,23 @@
             </tr>
         </tbody>
     </table>
+
+    <!-- Pagination -->
+    <nav aria-label="Page navigation" th:if="${totalPages > 1}">
+        <ul class="pagination justify-content-center">
+            <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                <a class="page-link" th:href="@{/products(page=${currentPage - 1}, keyword=${keyword}, categoryId=${categoryId}, sort=${sort})}" th:if="${currentPage > 0}">Previous</a>
+                <span class="page-link" th:if="${currentPage == 0}">Previous</span>
+            </li>
+            <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPages - 1)}" th:classappend="${i == currentPage} ? 'active'">
+                <a class="page-link" th:href="@{/products(page=${i}, keyword=${keyword}, categoryId=${categoryId}, sort=${sort})}" th:text="${i + 1}"></a>
+            </li>
+            <li class="page-item" th:classappend="${currentPage == totalPages - 1} ? 'disabled'">
+                <a class="page-link" th:href="@{/products(page=${currentPage + 1}, keyword=${keyword}, categoryId=${categoryId}, sort=${sort})}" th:if="${currentPage < totalPages - 1}">Next</a>
+                <span class="page-link" th:if="${currentPage == totalPages - 1}">Next</span>
+            </li>
+        </ul>
+    </nav>
 </div>
 </body>
 </html>

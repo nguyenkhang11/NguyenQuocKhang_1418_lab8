@@ -5,6 +5,8 @@ import com.example.ValidDemoWebsite.model.Product;
 import com.example.ValidDemoWebsite.service.CategoryService;
 import com.example.ValidDemoWebsite.service.ProductService;
 import jakarta.validation.Valid;
+import com.example.ValidDemoWebsite.service.CartService;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -26,10 +28,59 @@ public class ProductController {
     @Autowired
     private CategoryService categoryService;
 
+    @Autowired
+    private CartService cartService;
+
     @GetMapping("/products")
-    public String Index(Model model) {
-        model.addAttribute("listproduct", productService.getAll());
+    public String Index(@RequestParam(value = "keyword", required = false) String keyword,
+                        @RequestParam(value = "categoryId", required = false) Integer categoryId,
+                        @RequestParam(value = "sort", required = false) String sort,
+                        @RequestParam(value = "page", defaultValue = "0") int page,
+                        Model model) {
+        int size = 5;
+        var productsPage = productService.getAllWithPagination(keyword, categoryId, sort, page, size);
+        model.addAttribute("listproduct", productsPage.getContent());
+        model.addAttribute("currentPage", page);
+        model.addAttribute("totalPages", productsPage.getTotalPages());
+        model.addAttribute("keyword", keyword);
+        model.addAttribute("categoryId", categoryId);
+        model.addAttribute("sort", sort);
+        model.addAttribute("categories", categoryService.getAll());
         return "product/products";
+    }
+
+    @PostMapping("/products/add-to-cart")
+    public String addToCart(@RequestParam("productId") int productId,
+                            @RequestParam("quantity") int quantity,
+                            HttpSession session) {
+        cartService.addToCart(session, productId, quantity);
+        return "redirect:/products";
+    }
+
+    @GetMapping("/cart")
+    public String viewCart(HttpSession session, Model model) {
+        var cartItems = cartService.getCartItems(session);
+        double cartTotal = cartItems.entrySet().stream()
+                .mapToDouble(entry -> entry.getKey().getPrice() * entry.getValue())
+                .sum();
+        model.addAttribute("cartItems", cartItems);
+        model.addAttribute("cartTotal", cartTotal);
+        return "cart";
+    }
+
+    @PostMapping("/cart/update")
+    public String updateCart(@RequestParam("productId") int productId,
+                             @RequestParam("quantity") int quantity,
+                             HttpSession session) {
+        cartService.updateQuantity(session, productId, quantity);
+        return "redirect:/cart";
+    }
+
+    @PostMapping("/cart/remove")
+    public String removeFromCart(@RequestParam("productId") int productId,
+                                 HttpSession session) {
+        cartService.removeFromCart(session, productId);
+        return "redirect:/cart";
     }
 
     @GetMapping("/products/create")
